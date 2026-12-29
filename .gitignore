@@ -1,0 +1,9 @@
+# Only publish source, project documentation and the attributed city index.
+*
+!/.gitignore
+!/*.swift
+!/build.sh
+!/Info.plist
+!/README.md
+!/Cities.tsv
+!/Cities-LICENSE.txt

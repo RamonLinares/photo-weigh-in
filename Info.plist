@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>PhotoWeighIn</string>
+<key>CFBundleIdentifier</key><string>org.photoweighin.PhotoWeighIn</string>
+<key>CFBundleName</key><string>Photo Weigh In</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>31</string>
+<key>CFBundleShortVersionString</key><string>1.30</string>
+<key>LSMinimumSystemVersion</key><string>27.0</string>
+<key>NSPhotoLibraryUsageDescription</key><string>Read photo and video sizes and previews, and download selected originals. Delete selected items only after you confirm.</string>
+<key>NSAppleEventsUsageDescription</key><string>Show the selected photo or video in Photos for your review.</string>
+</dict></plist>

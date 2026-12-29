@@ -1,0 +1,3 @@
+City data adapted from GeoNames cities500, https://download.geonames.org/export/dump/
+© GeoNames contributors, licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Filtered to populated places and administrative seats. Retained coordinates, country code, name and ASCII variant.
