@@ -16,6 +16,37 @@ struct FullScreenTests {
             let controller = PreviewController(frameName: key)
             let player = AVPlayer(url: URL(fileURLWithPath: CommandLine.arguments[1]))
             player.isMuted = true
+            let library = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 440, height: 300),
+                                   styleMask: [.titled], backing: .buffered, defer: false)
+            library.isReleasedWhenClosed = false
+            for _ in 0..<2 {
+                let inline = MovieView(player: player, onOpenPreview: {
+                    controller.present(MovieView(player: player), activate: false) {}
+                }).makePlayerView()
+                library.contentView = inline
+                library.layoutIfNeeded()
+                try? await Task.sleep(for: .milliseconds(150))
+                @MainActor func click(_ count: Int) {
+                    let center = CGPoint(x: inline.bounds.midX, y: inline.bounds.midY)
+                    let target = inline.hitTest(center) as! VideoClickSurface
+                    target.mouseDown(with: NSEvent.mouseEvent(with: .leftMouseDown, location: center,
+                        modifierFlags: [], timestamp: 0, windowNumber: library.windowNumber, context: nil,
+                        eventNumber: count, clickCount: count, pressure: 1)!)
+                }
+                click(1)
+                precondition(!controller.isOpen && inline.controlsStyle == .none)
+                click(1)
+                precondition(!controller.isOpen && inline.controlsStyle == .inline)
+                click(1)
+                click(2)
+                precondition(controller.isOpen && inline.controlsStyle == .inline)
+                inline.player = nil
+                library.contentView = nil
+                controller.close()
+                precondition(!controller.isOpen)
+            }
+            library.close()
+            print("Single click and double-click reopening passed")
             controller.present(MovieView(player: player), activate: true) {}
             guard let window = controller.window else { fatalError() }
             app.activate()

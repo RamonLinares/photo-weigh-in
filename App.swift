@@ -503,6 +503,7 @@ struct Detail: View {
     @State private var failed = false
     @ObservedObject var playback: Playback
     @StateObject private var poster = VideoPoster()
+    @State private var posterControlsVisible = true
     @State private var inlineCanvas = PhotoCanvas(frame: .zero)
     @State private var keyMonitor: Any?
 
@@ -614,13 +615,23 @@ struct Detail: View {
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.black.opacity(0.06)).clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay {
-                if (item.video && (enlarged != nil || playback.player == nil || playback.activeID != item.id)) || (!item.video && image == nil) {
+                if item.video && (enlarged != nil || playback.player == nil || playback.activeID != item.id) {
+                    Color.clear.contentShape(Rectangle())
+                        .gesture(TapGesture(count: 2).exclusively(before: TapGesture()).onEnded { tap in
+                            switch tap {
+                            case .first: enlarged = item
+                            case .second:
+                                if enlarged == nil && !playback.loading { posterControlsVisible.toggle() }
+                            }
+                        })
+                        .help("Double-click to open the video preview")
+                } else if !item.video && image == nil {
                     Color.clear.contentShape(Rectangle())
                         .onTapGesture { enlarged = item }
-                        .help(item.video ? "Click for large playback" : "Click or press Space to enlarge")
+                        .help("Click or press Space to enlarge")
                 }
             }
-            if item.video && enlarged == nil && playback.player == nil {
+            if item.video && enlarged == nil && playback.player == nil && (posterControlsVisible || playback.loading || playback.error != nil) {
                 HStack(spacing: 10) {
                     if playback.loading {
                         if playback.progress > 0 {

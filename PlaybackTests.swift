@@ -89,16 +89,20 @@ struct PlaybackTests {
                 surface.mouseDown(with: event)
             }
             click(1)
-            precondition(enlarged == (width < 800))
-            precondition(view.controlsStyle == (width < 800 ? .inline : .none))
+            precondition(!enlarged)
+            precondition(view.controlsStyle == .none)
             view.layoutSubtreeIfNeeded()
             precondition(view.hitTest(CGPoint(x: width/2, y: width * 0.3)) === surface, "Cannot show controls again")
             click(1)
             precondition(view.controlsStyle == .inline && view.player === original)
             if width < 800 {
-                enlarged = false
-                click(2)
-                precondition(enlarged)
+                for _ in 0..<2 {
+                    click(1)
+                    precondition(!enlarged && view.controlsStyle == .none)
+                    click(2)
+                    precondition(enlarged && view.controlsStyle == .inline)
+                    enlarged = false
+                }
             }
             view.player = nil
             print("Playback controls passed at width", width)

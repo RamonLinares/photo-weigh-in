@@ -37,7 +37,7 @@ Switching between **All**, **Videos**, **Photos** and **Unknown size** keeps sel
 
 Click a column heading to sort by name, type, capture date, video duration or size. Click again to reverse the order. The arrow shows the current direction. The default is largest first. Missing values appear last, including photos when sorting by duration. Changing the sort keeps your selection and scrolls to the previewed item. For example, select a large video and click Name to find similarly named clips. Use Shift + ↑ or ↓ to extend the selection in the new order.
 
-Drag the vertical divider between the library and preview to adjust their widths. Double-click the divider to reset it. Both panels stay visible and resizable when the separate preview is open. Your preferred split is remembered between launches. While the separate window is open, the side panel shows a still frame for videos. Only the separate window plays video. Click the small preview to bring the detached window to the front.
+Drag the vertical divider between the library and preview to adjust their widths. Double-click the divider to reset it. Both panels stay visible and resizable when the separate preview is open. Your preferred split is remembered between launches. While the separate window is open, the side panel shows a still frame for videos. Only the separate window plays video. Double-click the video thumbnail or click the photo to bring the detached window to the front.
 
 Photos and videos share a separate **Media Preview** window. Drag its title bar to move it, drag a corner to resize it, or move it to another display. It remembers its last frame. With the window open, selecting a different row in the library updates the preview. Click inside the preview to use its navigation keys. Close it with **Esc** or the red window button.
 
@@ -49,7 +49,7 @@ Press **Delete** to review selected items of the displayed media type. When a ph
 
 In either photo preview, pinch or turn the mouse wheel to zoom. Pan with a two-finger scroll or by dragging the zoomed photo. For touch-sensitive mice, try Option-scroll to zoom. The large preview also has zoom buttons and **Fit**. Each new photo starts fitted to the window.
 
-Click the video thumbnail or the playing picture in the small preview, or double-click a video row, to open the detached player. In the detached player, click the video picture to hide or show the playback bar. **Space** pauses or resumes a video and closes a photo. Opening or moving to a video may load it from iCloud.
+Double-click the video thumbnail, small player or video row to open the detached player. A single click on the picture shows or hides playback controls in either player. **Space** pauses or resumes a video and closes a photo. Opening or moving to a video may load it from iCloud.
 
 The app checks the video track for a standard Apple Log tag when loading a preview or playing a clip. **Auto · Apple Log → Rec. 709** means the preview LUT was enabled automatically. For cloud-only media this may happen when you start playback. Untagged clips and Apple Log 2 stay unchanged. Click the button in either preview to override the setting manually. The setting is shared between windows per clip until you quit. It only affects previews. The technical conversion decodes standard Apple Log with BT.2020 primaries and clips out-of-range values for Rec. 709. It is intended for ungraded Apple Log footage. Apple Log 2 uses different primaries. Photos adjustments may be bypassed while the LUT is active. Toggle off to restore normal playback.
 

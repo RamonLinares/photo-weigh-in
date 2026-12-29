@@ -191,15 +191,12 @@ final class VideoClickSurface: NSView {
     override func mouseDown(with event: NSEvent) {
         switch event.clickCount {
         case 1:
-            if let onOpenPreview { onOpenPreview() }
-            else { toggleControls() }
+            toggleControls()
         case 2:
+            // Restore the state from before the first click of the pair.
+            toggleControls()
             if let onOpenPreview { onOpenPreview() }
-            else {
-                // Undo the first click's control toggle before expanding the window.
-                toggleControls()
-                window?.toggleFullScreen(nil)
-            }
+            else { window?.toggleFullScreen(nil) }
         default: break
         }
     }
