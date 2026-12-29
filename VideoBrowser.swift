@@ -7,6 +7,7 @@ struct MediaBrowser: View {
     @State private var selection: Set<String>
     @State private var monitor: Any?
     @Environment(\.closePreview) private var dismiss
+    @EnvironmentObject private var presentation: PreviewPresentation
     @ObservedObject var playback: Playback
     @State private var pending: [Item] = []
     @State private var confirming = false
@@ -100,23 +101,25 @@ struct MediaBrowser: View {
     private var videoView: some View {
         let item = cursor.item
         return VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Text(item.name).font(.headline).lineLimit(1).truncationMode(.middle)
-                Text("\(cursor.index + 1) of \(cursor.entries.count)").foregroundStyle(.secondary).fixedSize()
-                if selection.count > 1 { Text("\(selection.count) selected").foregroundStyle(Color.accentColor) }
-                Spacer()
-                LogButton(playback: playback, id: item.id).controlSize(.small)
-                ControlGroup {
-                    Button { move(-1) } label: { Image(systemName: "chevron.up") }
-                        .disabled(cursor.index == 0).help("Previous item (↑)")
-                    Button { move(1) } label: { Image(systemName: "chevron.down") }
-                        .disabled(cursor.index + 1 == cursor.entries.count).help("Next item (↓)")
-                }.fixedSize()
-                Button(role: .destructive, action: requestDeletion) { Image(systemName: "trash") }
-                    .help("Delete selected videos… (⌫)").accessibilityLabel("Delete selected videos")
-                Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.title2) }
-                    .buttonStyle(.plain).accessibilityLabel("Close video").help("Close (Esc)")
-            }.padding(12)
+            if !presentation.fullScreen {
+                HStack(spacing: 12) {
+                    Text(item.name).font(.headline).lineLimit(1).truncationMode(.middle)
+                    Text("\(cursor.index + 1) of \(cursor.entries.count)").foregroundStyle(.secondary).fixedSize()
+                    if selection.count > 1 { Text("\(selection.count) selected").foregroundStyle(Color.accentColor) }
+                    Spacer()
+                    LogButton(playback: playback, id: item.id).controlSize(.small)
+                    ControlGroup {
+                        Button { move(-1) } label: { Image(systemName: "chevron.up") }
+                            .disabled(cursor.index == 0).help("Previous item (↑)")
+                        Button { move(1) } label: { Image(systemName: "chevron.down") }
+                            .disabled(cursor.index + 1 == cursor.entries.count).help("Next item (↓)")
+                    }.fixedSize()
+                    Button(role: .destructive, action: requestDeletion) { Image(systemName: "trash") }
+                        .help("Delete selected videos… (⌫)").accessibilityLabel("Delete selected videos")
+                    Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.title2) }
+                        .buttonStyle(.plain).accessibilityLabel("Close video").help("Close (Esc)")
+                }.padding(12)
+            }
             ZStack {
                 Color.black
                 if let player = playback.player, playback.activeID == item.id {
@@ -136,12 +139,14 @@ struct MediaBrowser: View {
                     }
                 }
             }
-            HStack {
-                Text(item.dimensions + "   •   " + item.durationText + "   •   " + sizeLabel(item.bytes))
-                CaptureLocationLink(item: item)
-                Spacer()
-                Text("↑ ↓ Browse    ⇧ ↑ ↓ Select    Space Play / Pause    ⌫ Delete    Esc Close")
-            }.font(.caption).foregroundStyle(.secondary).padding(10)
+            if !presentation.fullScreen {
+                HStack {
+                    Text(item.dimensions + "   •   " + item.durationText + "   •   " + sizeLabel(item.bytes))
+                    CaptureLocationLink(item: item)
+                    Spacer()
+                    Text("↑ ↓ Browse    ⇧ ↑ ↓ Select    Space Play / Pause    ⌫ Delete    Esc Close")
+                }.font(.caption).foregroundStyle(.secondary).padding(10)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -177,7 +182,8 @@ struct MediaBrowser: View {
         } message: { Text(failure ?? "") }
         .onAppear {
             installKeys()
-            showCurrentItem()
+            // Reuse a paused player without resuming during a window transition.
+            if playback.activeID != cursor.item.id || playback.player == nil { showCurrentItem() }
         }
         .onDisappear {
             if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }

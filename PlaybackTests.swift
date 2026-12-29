@@ -70,8 +70,10 @@ struct PlaybackTests {
         _ = NSApplication.shared
         for width: CGFloat in [310, 440, 800, 1920] {
             var enlarged = false
-            let view = MovieView(player: controller.player!, onOpenPreview: width < 800 ? { enlarged = true } : nil).makePlayerView()
-            precondition(view.controlsStyle == .inline && view.showsFullScreenToggleButton)
+            var expanded = false
+            let view = MovieView(player: controller.player!, onOpenPreview: width < 800 ? { enlarged = true } : nil,
+                                 onEnterFullScreen: { expanded = true }).makePlayerView()
+            precondition(view.controlsStyle == .inline && !view.showsFullScreenToggleButton)
             view.frame = CGRect(x: 0, y: 0, width: width, height: width * 0.6)
             let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
             window.contentView = view
@@ -82,6 +84,13 @@ struct PlaybackTests {
             else { fatalError("Missing video click target") }
             precondition(view.hitTest(CGPoint(x: width/2, y: width * 0.3)) === surface, "Video click target unreachable")
             precondition(view.hitTest(CGPoint(x: width/2, y: 12)) !== surface, "Control bar covered")
+            surface.revealButton()
+            view.layoutSubtreeIfNeeded()
+            let button = surface.expandButton
+            let center = button.convert(CGPoint(x: 16, y: 16), to: view.superview)
+            precondition(view.hitTest(center) === button, "Full-screen button unreachable")
+            button.performClick(nil)
+            precondition(expanded && !enlarged && view.controlsStyle == .inline)
             func click(_ count: Int) {
                 let event = NSEvent.mouseEvent(with: .leftMouseDown, location: CGPoint(x: width/2, y: width*0.3),
                     modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil,
@@ -90,7 +99,7 @@ struct PlaybackTests {
             }
             click(1)
             precondition(!enlarged)
-            precondition(view.controlsStyle == .none)
+            precondition(view.controlsStyle == .none && button.isHidden)
             view.layoutSubtreeIfNeeded()
             precondition(view.hitTest(CGPoint(x: width/2, y: width * 0.3)) === surface, "Cannot show controls again")
             click(1)

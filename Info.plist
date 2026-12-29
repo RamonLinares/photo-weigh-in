@@ -5,8 +5,8 @@
 <key>CFBundleIdentifier</key><string>org.photoweighin.PhotoWeighIn</string>
 <key>CFBundleName</key><string>Photo Weigh In</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>32</string>
-<key>CFBundleShortVersionString</key><string>1.31</string>
+<key>CFBundleVersion</key><string>33</string>
+<key>CFBundleShortVersionString</key><string>1.32</string>
 <key>LSMinimumSystemVersion</key><string>27.0</string>
 <key>NSPhotoLibraryUsageDescription</key><string>Read photo and video sizes and previews, and download selected originals. Delete selected items only after you confirm.</string>
 <key>NSAppleEventsUsageDescription</key><string>Show the selected photo or video in Photos for your review.</string>

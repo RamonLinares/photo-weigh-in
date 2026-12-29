@@ -3,6 +3,11 @@ import SwiftUI
 
 final class PreviewWindow: NSWindow {}
 
+@MainActor
+final class PreviewPresentation: ObservableObject {
+    @Published var fullScreen = false
+}
+
 private struct ClosePreviewKey: EnvironmentKey {
     static let defaultValue: () -> Void = {}
 }
@@ -17,6 +22,7 @@ extension EnvironmentValues {
 @MainActor
 final class PreviewController: NSObject, ObservableObject, NSWindowDelegate {
     private(set) var window: PreviewWindow?
+    let presentation = PreviewPresentation()
     private let frameName: String
     init(frameName: String = "MediaPreviewFrame") {
         self.frameName = frameName
@@ -36,6 +42,7 @@ final class PreviewController: NSObject, ObservableObject, NSWindowDelegate {
     func present<Content: View>(_ content: Content, activate: Bool, onClose: @escaping () -> Void) {
         self.onClose = onClose
         let view = AnyView(content.environment(\.closePreview, { [weak self] in self?.close() })
+            .environmentObject(presentation)
             .frame(minWidth: 480, maxWidth: .infinity, minHeight: 340, maxHeight: .infinity))
         if let host {
             host.rootView = view
@@ -47,6 +54,7 @@ final class PreviewController: NSObject, ObservableObject, NSWindowDelegate {
                 styleMask: [.titled, .closable, .resizable, .miniaturizable],
                 backing: .buffered, defer: false)
             window.title = "Media Preview"
+            window.collectionBehavior.insert(.fullScreenPrimary)
             window.isReleasedWhenClosed = false
             window.tabbingMode = .disallowed
             window.delegate = self
@@ -63,10 +71,15 @@ final class PreviewController: NSObject, ObservableObject, NSWindowDelegate {
         if activate { self.activate() }
     }
 
+    func windowWillEnterFullScreen(_ notification: Notification) { presentation.fullScreen = true }
+    func windowDidFailToEnterFullScreen(_ window: NSWindow) { presentation.fullScreen = false }
+    func windowDidExitFullScreen(_ notification: Notification) { presentation.fullScreen = false }
+
     func windowShouldClose(_ sender: NSWindow) -> Bool { !locked && !hasAlert }
 
     func windowWillClose(_ notification: Notification) {
-        window?.saveFrame(usingName: frameName)
+        if !presentation.fullScreen { window?.saveFrame(usingName: frameName) }
+        presentation.fullScreen = false
         window?.setFrameAutosaveName("")
         host?.rootView = AnyView(EmptyView())
         window?.delegate = nil

@@ -406,7 +406,12 @@ struct LibraryView: View {
                 if let current = chosen.first(where: { $0.id == previewOrder.last }) ?? chosen.last {
                     Detail(item: current, clips: chosen, onDelete: remove, removing: $removing,
                            enlarged: Binding(get: { enlarged }, set: { if let item = $0 { showPreview(item) } }),
-                           playback: playback).id(current.id)
+                           playback: playback, enterFullScreen: {
+                               showPreview(current)
+                               if preview.currentID == current.id && !preview.hasAlert {
+                                   preview.window?.toggleFullScreen(nil)
+                               }
+                           }).id(current.id)
                 } else {
                     Text(rows.isEmpty ? "No matching items" : "Select an item to preview").foregroundStyle(.secondary)
                 }
@@ -502,6 +507,7 @@ struct Detail: View {
     @State private var request: PHImageRequestID?
     @State private var failed = false
     @ObservedObject var playback: Playback
+    let enterFullScreen: () -> Void
     @StateObject private var poster = VideoPoster()
     @State private var posterControlsVisible = true
     @State private var inlineCanvas = PhotoCanvas(frame: .zero)
@@ -602,7 +608,7 @@ struct Detail: View {
         VStack(spacing: 12) {
             Group {
                 if item.video, enlarged == nil, playback.activeID == item.id, let player = playback.player {
-                    MovieView(player: player, onOpenPreview: { enlarged = item })
+                    MovieView(player: player, onOpenPreview: { enlarged = item }, onEnterFullScreen: enterFullScreen)
                 } else if let image = poster.image ?? image {
                     if item.video { Image(nsImage: image).resizable().interpolation(.high).scaledToFit() }
                     else {
