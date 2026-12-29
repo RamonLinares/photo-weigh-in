@@ -1,6 +1,23 @@
 import SwiftUI
 import AVKit
 
+private struct ReopenFixture: View {
+    let controller: PreviewController
+    let player: AVPlayer
+    @State private var detached = false
+
+    var body: some View {
+        if detached {
+            Color.black
+        } else {
+            MovieView(player: player, onOpenPreview: {
+                detached = true
+                controller.present(MovieView(player: player), activate: true) { detached = false }
+            })
+        }
+    }
+}
+
 @main
 struct FullScreenTests {
     @MainActor static func find(_ view: NSView) -> AVPlayerView? {
@@ -8,6 +25,20 @@ struct FullScreenTests {
         for child in view.subviews { if let movie = find(child) { return movie } }
         return nil
     }
+    // Send both halves of each click through AppKit. Calling mouseDown directly
+    // bypasses event routing and can pass even when AVKit swallows the click.
+    @MainActor static func click(_ movie: AVPlayerView, count: Int) async throws {
+        let window = movie.window!
+        let point = movie.convert(CGPoint(x: movie.bounds.midX, y: movie.bounds.midY), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: count, clickCount: count, pressure: 1)!
+            NSApp.postEvent(event, atStart: false)
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
     @MainActor static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.regular)
@@ -19,30 +50,23 @@ struct FullScreenTests {
             let library = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 440, height: 300),
                                    styleMask: [.titled], backing: .buffered, defer: false)
             library.isReleasedWhenClosed = false
-            for _ in 0..<2 {
-                let inline = MovieView(player: player, onOpenPreview: {
-                    controller.present(MovieView(player: player), activate: false) {}
-                }).makePlayerView()
-                library.contentView = inline
-                library.layoutIfNeeded()
-                try? await Task.sleep(for: .milliseconds(150))
-                @MainActor func click(_ count: Int) {
-                    let center = CGPoint(x: inline.bounds.midX, y: inline.bounds.midY)
-                    let target = inline.hitTest(center) as! VideoClickSurface
-                    target.mouseDown(with: NSEvent.mouseEvent(with: .leftMouseDown, location: center,
-                        modifierFlags: [], timestamp: 0, windowNumber: library.windowNumber, context: nil,
-                        eventNumber: count, clickCount: count, pressure: 1)!)
-                }
-                click(1)
+            library.contentViewController = NSHostingController(rootView:
+                ReopenFixture(controller: controller, player: player))
+            library.setContentSize(NSSize(width: 440, height: 300))
+            library.makeKeyAndOrderFront(nil)
+            app.activate()
+            for _ in 0..<3 {
+                try? await Task.sleep(for: .milliseconds(500))
+                let inline = find(library.contentView!)!
+                try? await click(inline, count: 1)
                 precondition(!controller.isOpen && inline.controlsStyle == .none)
-                click(1)
+                try? await click(inline, count: 1)
                 precondition(!controller.isOpen && inline.controlsStyle == .inline)
-                click(1)
-                click(2)
-                precondition(controller.isOpen && inline.controlsStyle == .inline)
-                inline.player = nil
-                library.contentView = nil
-                controller.close()
+                try? await click(inline, count: 1)
+                try? await click(inline, count: 2)
+                try? await Task.sleep(for: .milliseconds(300))
+                precondition(controller.window?.isVisible == true)
+                controller.window?.performClose(nil)
                 precondition(!controller.isOpen)
             }
             library.close()
@@ -55,13 +79,8 @@ struct FullScreenTests {
             let time = player.currentTime()
             let movie = find(window.contentView!)!
             for full in [true, false] {
-                let surface = movie.contentOverlayView!.subviews.compactMap { $0 as? VideoClickSurface }.first!
-                for count in 1...2 {
-                    let event = NSEvent.mouseEvent(with: .leftMouseDown, location: CGPoint(x: 180, y: 120),
-                        modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil,
-                        eventNumber: count, clickCount: count, pressure: 1)!
-                    surface.mouseDown(with: event)
-                }
+                try? await click(movie, count: 1)
+                try? await click(movie, count: 2)
                 try? await Task.sleep(for: .seconds(1.6))
                 let current = find(window.contentView!)
                 let success = window.styleMask.contains(.fullScreen) == full &&

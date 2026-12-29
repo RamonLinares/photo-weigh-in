@@ -39,9 +39,9 @@ Click a column heading to sort by name, type, capture date, video duration or si
 
 Drag the vertical divider between the library and preview to adjust their widths. Double-click the divider to reset it. Both panels stay visible and resizable when the separate preview is open. Your preferred split is remembered between launches. While the separate window is open, the side panel shows a still frame for videos. Only the separate window plays video. Double-click the video thumbnail or click the photo to bring the detached window to the front.
 
-Photos and videos share a separate **Media Preview** window. Drag its title bar to move it, drag a corner to resize it, or move it to another display. It remembers its last frame. With the window open, selecting a different row in the library updates the preview. Click inside the preview to use its navigation keys. Close it with **Esc** or the red window button.
+Photos and videos share a separate **Media Preview** window. Drag its title bar to move it, drag a corner to resize it, or move it to another display. It remembers its last frame. With the window open, selecting a different row in the library updates the preview. Click inside the preview to use its navigation keys. Double-click a photo or video in the detached viewer to enter or exit full screen. **Esc** leaves full screen first, then closes the window.
 
-Select a photo and press **Space**, click its preview, or double-click its row to enlarge it. Press **Space** or **Esc** to close the large view. Opening or navigating the large preview may retrieve higher-resolution images from iCloud.
+Select a photo and press **Space**, click its preview, or double-click its row to enlarge it. Press **Space** to close the large photo view. Opening or navigating the large preview may retrieve higher-resolution images from iCloud.
 
 In the detached window, **↑ / ↓** follows the exact filtered list order, including photos, Live Photos and videos. **Shift + ↑ / ↓** extends or shrinks the selection across media types. Plain arrows select the new row. **Esc** closes the window and keeps the selection.
 

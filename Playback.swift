@@ -174,6 +174,30 @@ final class VideoClickSurface: NSView {
     weak var playerView: AVPlayerView?
     var onOpenPreview: (() -> Void)?
 
+    private var clickMonitor: Any?
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
+        clickMonitor = nil
+        super.viewWillMove(toWindow: newWindow)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil, clickMonitor == nil else { return }
+        // AVKit can consume a click before the overlay's mouseDown is dispatched.
+        // Handle only clicks that AppKit hit-tests to this exact video surface.
+        clickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            guard let self, let window = self.window, event.window === window,
+                  window.attachedSheet == nil, NSApp.modalWindow == nil,
+                  let root = window.contentView,
+                  root.hitTest(root.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow) === self
+            else { return event }
+            self.handleClick(event.clickCount)
+            return nil
+        }
+    }
+
     override func hitTest(_ point: NSPoint) -> NSView? {
         // AVKit may fade its inline bar. Leave that strip available for scrubbing.
         if let playerView, let superview, playerView.controlsStyle != .none {
@@ -189,7 +213,11 @@ final class VideoClickSurface: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        switch event.clickCount {
+        handleClick(event.clickCount)
+    }
+
+    private func handleClick(_ count: Int) {
+        switch count {
         case 1:
             toggleControls()
         case 2:

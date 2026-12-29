@@ -767,7 +767,10 @@ struct PhotoPreview: View {
             ZStack {
                 Color.black
                 if let image {
-                    ZoomPhoto(image: image, name: item.name, canvas: canvas, doubleClick: { dismiss() })
+                    ZoomPhoto(image: image, name: item.name, canvas: canvas, doubleClick: { [weak canvas] in
+                        canvas?.window?.toggleFullScreen(nil)
+                    })
+                    .help("Double-click to enter or exit full screen")
                 } else if !failed {
                     ProgressView("Loading photo…").colorScheme(.dark)
                 }
