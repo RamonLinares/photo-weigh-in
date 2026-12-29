@@ -174,58 +174,6 @@ final class VideoClickSurface: NSView {
     weak var playerView: AVPlayerView?
     var onOpenPreview: (() -> Void)?
 
-    var onEnterFullScreen: (() -> Void)?
-    private(set) lazy var expandButton: NSButton = {
-        let button = NSButton(title: "", target: self, action: #selector(expand))
-        button.isBordered = false
-        button.contentTintColor = .white
-        button.wantsLayer = true
-        button.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.65).cgColor
-        button.layer?.cornerRadius = 16
-        button.isHidden = true
-        button.translatesAutoresizingMaskIntoConstraints = false
-        return button
-    }()
-
-    func installExpandButton() {
-        addSubview(expandButton)
-        NSLayoutConstraint.activate([
-            expandButton.widthAnchor.constraint(equalToConstant: 32),
-            expandButton.heightAnchor.constraint(equalToConstant: 32),
-            expandButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-            expandButton.topAnchor.constraint(equalTo: topAnchor, constant: 12)
-        ])
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.inVisibleRect, .activeInActiveApp,
-            .mouseEnteredAndExited, .mouseMoved], owner: self))
-    }
-
-    @objc private func expand() {
-        hideButton()
-        if let onEnterFullScreen { onEnterFullScreen() }
-        else { window?.toggleFullScreen(nil) }
-    }
-
-    @objc private func hideButton() { expandButton.isHidden = true }
-
-    func revealButton() {
-        guard playerView?.controlsStyle == .inline else { return }
-        let exiting = onEnterFullScreen == nil && window?.styleMask.contains(.fullScreen) == true
-        let title = exiting ? "Exit Full Screen" : "Enter Full Screen"
-        if expandButton.toolTip != title {
-            let symbol = exiting ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right"
-            expandButton.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
-            expandButton.toolTip = title
-            expandButton.setAccessibilityLabel(title)
-        }
-        expandButton.isHidden = false
-        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(hideButton), object: nil)
-        perform(#selector(hideButton), with: nil, afterDelay: 2.5)
-    }
-
-    override func mouseEntered(with event: NSEvent) { revealButton() }
-    override func mouseMoved(with event: NSEvent) { revealButton() }
-    override func mouseExited(with event: NSEvent) { hideButton() }
-
     override func hitTest(_ point: NSPoint) -> NSView? {
         // AVKit may fade its inline bar. Leave that strip available for scrubbing.
         if let playerView, let superview, playerView.controlsStyle != .none {
@@ -238,7 +186,6 @@ final class VideoClickSurface: NSView {
     func toggleControls() {
         guard let playerView else { return }
         playerView.controlsStyle = playerView.controlsStyle == .none ? .inline : .none
-        if playerView.controlsStyle == .none { hideButton() } else { revealButton() }
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -258,15 +205,12 @@ final class VideoClickSurface: NSView {
 struct MovieView: NSViewRepresentable {
     let player: AVPlayer
     var onOpenPreview: (() -> Void)? = nil
-    var onEnterFullScreen: (() -> Void)? = nil
     func makeNSView(context: Context) -> AVPlayerView { makePlayerView() }
 
     func makePlayerView() -> AVPlayerView {
         let view = AVPlayerView()
         view.controlsStyle = .inline
-        // AVKit's full-screen presentation forces floating controls. Expand the
-        // preview window instead so the inline bar and picture gestures survive.
-        view.showsFullScreenToggleButton = false
+        view.showsFullScreenToggleButton = true
         view.player = player
         if let overlay = view.contentOverlayView {
             let surface = VideoClickSurface(frame: overlay.bounds)
@@ -274,8 +218,6 @@ struct MovieView: NSViewRepresentable {
             surface.onOpenPreview = onOpenPreview
             surface.autoresizingMask = [.width, .height]
             overlay.addSubview(surface)
-            surface.onEnterFullScreen = onEnterFullScreen
-            surface.installExpandButton()
         }
         return view
     }
@@ -283,7 +225,6 @@ struct MovieView: NSViewRepresentable {
         if view.player !== player { view.player = player }
         let surface = view.contentOverlayView?.subviews.first { $0 is VideoClickSurface } as? VideoClickSurface
         surface?.onOpenPreview = onOpenPreview
-        surface?.onEnterFullScreen = onEnterFullScreen
     }
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: AVPlayerView, context: Context) -> CGSize? {
         proposal.replacingUnspecifiedDimensions(by: CGSize(width: 320, height: 180))
